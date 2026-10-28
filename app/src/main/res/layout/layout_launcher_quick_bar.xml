@@ -24,7 +24,7 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:layout_gravity="center"
-            android:padding="10dp"
+            android:padding="8dp"
             android:src="@drawable/ic_home"
             app:tint="#00E5FF"
             android:scaleType="fitCenter"
@@ -34,7 +34,7 @@
             android:contentDescription="Màn hình chính" />
 
         <View
-            android:layout_width="20dp"
+            android:layout_width="24dp"
             android:layout_height="0.5dp"
             android:background="#33FFFFFF"
             android:layout_gravity="center" />
@@ -46,9 +46,8 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:layout_gravity="center"
-            android:padding="10dp"
+            android:padding="8dp"
             android:src="@android:drawable/ic_input_add"
-            app:tint="#77FFFFFF"
             android:scaleType="fitCenter"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
@@ -56,7 +55,7 @@
             android:contentDescription="Quick App 1" />
 
         <View
-            android:layout_width="20dp"
+            android:layout_width="24dp"
             android:layout_height="0.5dp"
             android:background="#22FFFFFF"
             android:layout_gravity="center" />
@@ -68,9 +67,8 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:layout_gravity="center"
-            android:padding="10dp"
+            android:padding="8dp"
             android:src="@android:drawable/ic_input_add"
-            app:tint="#77FFFFFF"
             android:scaleType="fitCenter"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
@@ -78,7 +76,7 @@
             android:contentDescription="Quick App 2" />
 
         <View
-            android:layout_width="20dp"
+            android:layout_width="24dp"
             android:layout_height="0.5dp"
             android:background="#22FFFFFF"
             android:layout_gravity="center" />
@@ -90,9 +88,8 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:layout_gravity="center"
-            android:padding="10dp"
+            android:padding="8dp"
             android:src="@android:drawable/ic_input_add"
-            app:tint="#77FFFFFF"
             android:scaleType="fitCenter"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"

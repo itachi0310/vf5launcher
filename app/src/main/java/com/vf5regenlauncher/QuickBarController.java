@@ -6,12 +6,15 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Toast;
+
+import androidx.core.widget.ImageViewCompat;
 
 import com.vf5regenlauncher.util.WindowUtil;
 
@@ -77,18 +80,26 @@ public class QuickBarController {
         if (pkg != null && !pkg.isEmpty()) {
             try {
                 PackageManager pm = activity.getPackageManager();
-                Drawable icon = pm.getApplicationIcon(pkg);
+                Intent launchIntent = pm.getLaunchIntentForPackage(pkg);
+                Drawable icon = null;
+                if (launchIntent != null && launchIntent.getComponent() != null) {
+                    icon = pm.getActivityIcon(launchIntent.getComponent());
+                }
+                if (icon == null) {
+                    icon = pm.getApplicationIcon(pkg);
+                }
                 imgView.setImageDrawable(icon);
-                imgView.clearColorFilter(); // Loại bỏ app:tint để hiển thị icon màu gốc
+                ImageViewCompat.setImageTintList(imgView, null); // Clear tint để hiện màu nguyên bản của icon
+                imgView.clearColorFilter();
                 return;
-            } catch (PackageManager.NameNotFoundException e) {
-                Log.w(TAG, "App not found for package: " + pkg);
+            } catch (Throwable e) {
+                Log.w(TAG, "App icon load failed for package: " + pkg, e);
             }
         }
 
         // Mặc định nếu chưa chọn app
         imgView.setImageResource(android.R.drawable.ic_input_add);
-        imgView.setColorFilter(0x77FFFFFF); // Dùng tint xám nhạt
+        ImageViewCompat.setImageTintList(imgView, android.content.res.ColorStateList.valueOf(0x77FFFFFF));
     }
 
     private void onSlotClick(int slotIndex) {
