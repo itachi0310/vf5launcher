@@ -51,7 +51,7 @@
                     android:layout_centerVertical="true" />
             </RelativeLayout>
 
-            <!-- Stoplight Assist -->
+            <!-- Option 2: Smart Assist -->
             <RelativeLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -59,13 +59,13 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Option 2: Hỗ trợ thông minh"
+                    android:text="Nguyên tắc 2: Hỗ trợ thông minh (Smart)"
                     android:textColor="#FFFFFF"
                     android:textSize="18sp" />
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Tự động Regen Cao khi xe đang giảm tốc nhanh"
+                    android:text="Tự động chuyển từ Regen THẤP sang CAO khi xe giảm tốc liên tục sau 3 giây"
                     android:textColor="#888888"
                     android:textSize="14sp"
                     android:layout_marginTop="25dp"/>
@@ -77,7 +77,7 @@
                     android:layout_centerVertical="true" />
             </RelativeLayout>
 
-            <!-- Slow Speed Regen Assist (<12km/h) -->
+            <!-- Option 3: Slow Speed Regen Assist (<8km/h) -->
             <RelativeLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -85,13 +85,13 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Option 3: Hỗ trợ thắng điều kiện (&lt; 12km/h)"
+                    android:text="Nguyên tắc 3: Hỗ trợ thắng điều kiện (&lt; 8km/h)"
                     android:textColor="#FFFFFF"
                     android:textSize="18sp" />
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Tự động chuyển Regen từ CAO về THẤP khi tốc độ &lt; 12km/h hoặc tăng tốc liên tục 2s"
+                    android:text="Tự động chuyển Regen từ CAO về THẤP khi tốc độ &lt; 8km/h"
                     android:textColor="#888888"
                     android:textSize="14sp"
                     android:layout_marginTop="25dp"/>

@@ -15,7 +15,6 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
     private float currentSpeedKmH = 0;
     private int currentRegenMode = -1;
     private int currentGear = -1; // 1:R, 0:N, 2:D
-    private int lastAssignedRegen = -1; // Để biết xe đổi do ta hay do người dùng
     
     private boolean optionHighwayEnabled = false;
     private boolean optionSmartEnabled = false;
@@ -24,16 +23,15 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
     // State tracking
     private boolean isAboveHighwayThreshold = false;
     private float lastSpeedKmHForSmart = -1;
-    private int decelCount = 0;
+    private float lastSpeedKmHForOption3 = -1;
 
     // Timer logic
     private final long startTime = System.currentTimeMillis();
     private long highwayHighStartTime = 0;
-    private long highwayLowStartTime = 0;
-    private long smartLowStartTime = 0;
-    private long accelStartTime = 0;
+    private long smartDecelStartTime = 0;
+    private long lastDecelTime = 0;
     private long lastChangeTime = 0;
-    private static final long LOCK_DURATION = 2500; // Khóa 2.5s để xe ổn định
+    private static final long LOCK_DURATION = 4000; // Khóa 4.0s sau khi chuyển chế độ (thủ công hoặc tự động)
 
     // History for acceleration (window 500ms)
     private static class SpeedPoint {
@@ -81,7 +79,13 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
                 Log.d(TAG, "DrivingAssistant updated Gear: " + currentGear);
             }
         } else if (moduleId == 7 && code == 110) {
-            currentRegenMode = value;
+            if (currentRegenMode != value) {
+                currentRegenMode = value;
+                // Khi chế độ Regen thay đổi (đặc biệt khi người dùng bấm nút Mode thủ công),
+                // khóa tự động chuyển trong 4.0s để tôn trọng thao tác người dùng & chờ dữ liệu CANBus ổn định
+                lastChangeTime = System.currentTimeMillis();
+                Log.d(TAG, "Regen mode changed to " + value + " -> Locking auto rules for " + LOCK_DURATION + "ms");
+            }
         }
     }
 
@@ -110,7 +114,7 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
         if (now - startTime < 10000) return;
         if (currentSpeedKmH <= 0) return;
 
-        // Không làm gì nếu đang trong thời gian khóa
+        // Không làm gì nếu đang trong thời gian khóa (4.0s sau mỗi lần đổi Regen)
         if (now - lastChangeTime < LOCK_DURATION) return;
         
         // Khóa toàn bộ logic tự động nếu đang ở số R (Lùi)
@@ -118,108 +122,80 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
             return;
         }
 
-        // --- OPTION 3: HỖ TRỢ THẮNG ĐIỀU KIỆN (< 12 KM/H HOẶC TĂNG TỐC LIÊN TỤC 2S) ---
+        // --- NGUYÊN TẮC 3 (OPTION 3): HỖ TRỢ THẮNG ĐIỀU KIỆN (< 8 KM/H HOẶC TĂNG TỐC THỰC TẾ) ---
         if (optionSlowRegenEnabled) {
-            // Điều kiện 1: Vận tốc < 12km/h mà Regen đang ở CAO (2) -> chuyển về THẤP (1)
-            // Điều kiện 2: Gia tốc tăng liên tục trong 2s mà Regen đang ở CAO (2) -> chuyển về THẤP (1)
             float accel = calculateAcceleration();
-            if (currentSpeedKmH < 12 || accel > 0.1f) {
+            // Chỉ coi là đang tăng tốc nếu gia tốc > 0.15 VÀ tốc độ thực tế tăng > 0.5km/h (tránh bị delay sau khi vừa nhả ga)
+            boolean isActivelyAccelerating = (accel > 0.15f) && (lastSpeedKmHForOption3 > 0 && currentSpeedKmH > lastSpeedKmHForOption3 + 0.5f);
+
+            if (currentSpeedKmH < 8 || isActivelyAccelerating) {
                 if (currentRegenMode == 2) {
-                    executeRegenChange(1, "Slow Speed < 12km/h (HIGH -> LOW)");
+                    executeRegenChange(1, "Nguyên tắc 3: Tốc độ < 8km/h hoặc đang tăng tốc (HIGH -> LOW)");
                 }
-                accelStartTime = 0;
             }
-//            else {
-//
-//                if (accel > 0.1f) {
-//                    if (accelStartTime == 0) accelStartTime = now;
-//                    if (now - accelStartTime >= 2000) {
-//                        if (currentRegenMode == 2) {
-//                            executeRegenChange(1, "Continuous Accel 2s (HIGH -> LOW)");
-//                        }
-//                        accelStartTime = 0;
-//                    }
-//                } else {
-//                    accelStartTime = 0;
-//                }
-//            }
+            lastSpeedKmHForOption3 = currentSpeedKmH;
         } else {
-            accelStartTime = 0;
+            lastSpeedKmHForOption3 = -1;
         }
+
+        // --- NGUYÊN TẮC 1 (OPTION 1): HỖ TRỢ CAO TỐC (>= 75 KM/H) ---
         if (optionHighwayEnabled) {
             if (currentSpeedKmH >= 75) {
                 if (!isAboveHighwayThreshold) {
                     if (highwayHighStartTime == 0) highwayHighStartTime = now;
                     if (now - highwayHighStartTime >= 3000) {
                         if (currentRegenMode == 1) {
-                            executeRegenChange(2, "Highway High (>=75kmh for 3s)");
+                            executeRegenChange(2, "Nguyên tắc 1: Cao tốc (>=75km/h giữ 3s)");
                         }
-                        isAboveHighwayThreshold = true; // Mark as handled for this speed bracket
+                        isAboveHighwayThreshold = true;
                         highwayHighStartTime = 0;
                     }
                 }
-                highwayLowStartTime = 0;
             } else {
-                // Below 75km/h
                 if (isAboveHighwayThreshold) {
-                    // Just crossed from above to below 75
                     if (currentRegenMode == 2) {
-                        executeRegenChange(1, "Highway Low (<75kmh)");
+                        executeRegenChange(1, "Nguyên tắc 1: Giảm dưới 75km/h (HIGH -> LOW)");
                     }
-                    isAboveHighwayThreshold = false; // Reset state for next time we cross 75
+                    isAboveHighwayThreshold = false;
                 }
                 highwayHighStartTime = 0;
             }
         }
 
-        // --- OPTION 2: SMART ---
+        // --- NGUYÊN TẮC 2 (OPTION 2: SMART): GIẢM TỐC LIÊN TỤC 3S (LOW -> HIGH) ---
         if (optionSmartEnabled) {
-            // Bảo vệ khi tốc độ quá thấp
-            if (currentSpeedKmH < 20) {
-                if (currentRegenMode == 2) executeRegenChange(1, "Smart Guard < 20");
-                lastSpeedKmHForSmart = currentSpeedKmH;
-                decelCount = 0;
-                return;
-            }
-
-            // Logic phát hiện giảm tốc nhanh (> 3km/h liên tiếp 3 lần)
-            if (lastSpeedKmHForSmart != -1) {
-                float speedDiff = lastSpeedKmHForSmart - currentSpeedKmH;
-                
-                if (speedDiff >= 3.0f) {
-                    decelCount++;
-                    Log.d(TAG, "Decel step: " + speedDiff + " km/h, count: " + decelCount);
-                } else if (speedDiff < -1.0f) {
-                    // Nếu xe đang tăng tốc lại (diff âm), reset đếm
-                    decelCount = 0;
-                }
-
-                if (decelCount >= 3) {
-                    if (currentRegenMode == 1) {
-                        executeRegenChange(2, "Smart Decel Trigger (>3kmh x3)");
+            if (currentRegenMode == 1) {
+                if (lastSpeedKmHForSmart > 0) {
+                    float diff = lastSpeedKmHForSmart - currentSpeedKmH;
+                    
+                    if (diff > 0.2f) { // Xe đang thực sự giảm tốc
+                        if (smartDecelStartTime == 0) {
+                            smartDecelStartTime = now;
+                        }
+                        lastDecelTime = now;
+                    } else if (diff < -0.5f) { // Xe đang tăng tốc (nhấn ga)
+                        smartDecelStartTime = 0;
+                    } else { // Tốc độ giữ nguyên giữa các gói CANBus
+                        if (now - lastDecelTime > 1500) { // Quá 1.5s không có thêm mẫu giảm tốc
+                            smartDecelStartTime = 0;
+                        }
                     }
-                    decelCount = 0; // Reset sau khi kích hoạt
                 }
+
+                if (smartDecelStartTime > 0 && (now - smartDecelStartTime >= 3000)) {
+                    executeRegenChange(2, "Nguyên tắc 2: Giảm tốc liên tục 3s (LOW -> HIGH)");
+                    smartDecelStartTime = 0;
+                }
+            } else {
+                smartDecelStartTime = 0;
             }
+
             lastSpeedKmHForSmart = currentSpeedKmH;
-
-            // Logic quay lại LOW (Regen 1) khi xe đã ổn định hoặc đang tăng tốc
-            if (currentRegenMode == 2) {
-                float accel = calculateAcceleration();
-                if (accel > -0.1f) {
-                    if (smartLowStartTime == 0) smartLowStartTime = now;
-                    if (now - smartLowStartTime >= 2000) {
-                        executeRegenChange(1, "Smart Resume LOW (Stable)");
-                        smartLowStartTime = 0;
-                    }
-                } else {
-                    smartLowStartTime = 0;
-                }
-            }
         } else {
-            // Reset trạng thái nếu tắt option
+            // Reset trạng thái khi tắt Option 2
             lastSpeedKmHForSmart = -1;
-            decelCount = 0;
+            smartDecelStartTime = 0;
+            lastDecelTime = 0;
         }
     }
 
@@ -227,7 +203,6 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
         if (currentRegenMode == mode) return;
         Log.d(TAG, "AUTO CHANGE: " + reason);
         lastChangeTime = System.currentTimeMillis();
-        lastAssignedRegen = mode;
         CanbusConnector.getInstance(context).sendCarCommand(34, mode);
     }
 }
