@@ -21,19 +21,19 @@
             android:layout_height="match_parent"
             android:layout_weight="25" />
 
-        <!-- Cột GIỮA: Thanh 3 ứng dụng nhanh (8%) -->
+        <!-- Cột GIỮA: Thanh 3 ứng dụng nhanh (7.2% - giảm 10% bề ngang) -->
         <include
             layout="@layout/layout_launcher_quick_bar"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="8" />
+            android:layout_weight="7.2" />
 
-        <!-- Cột PHẢI: Widgets & Apps (67%) -->
+        <!-- Cột PHẢI: Widgets & Apps (67.8%) -->
         <include
             layout="@layout/layout_launcher_widgets"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="67" />
+            android:layout_weight="67.8" />
 
     </LinearLayout>
 

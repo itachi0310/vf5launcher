@@ -118,10 +118,16 @@ public class QuickBarController {
 
         Log.d(TAG, "===> Selecting app for expanded PiP: " + packageName + " (oldPackage=" + oldPackage + ")");
 
-        // 1. Gán ứng dụng mới làm app PiP hiện tại
+        // 1. Ẩn PiP cũ ngay lập tức để hệ thống giải phóng stack
+        WindowUtil.removePip(null);
+        if (embedManager != null) {
+            embedManager.hidePip();
+        }
+
+        // 2. Gán ứng dụng mới làm app PiP hiện tại
         WindowUtil.AppPackageNmae = packageName;
 
-        // 2. Nếu chuyển từ app cũ khác -> stop/kill app cũ nếu không thuộc danh sách phím tắt mở rộng
+        // 3. Nếu chuyển từ app cũ khác -> stop/kill app cũ nếu không thuộc danh sách phím tắt mở rộng
         if (embedManager != null && oldPackage != null && !oldPackage.isEmpty() && !oldPackage.equals(packageName)) {
             boolean isOldAppOpened = AppEmbedManager.isAppInOpenedList(activity, oldPackage);
             if (!isOldAppOpened) {
@@ -129,12 +135,12 @@ public class QuickBarController {
             }
         }
 
-        // 3. Ẩn 2 Widget Thời tiết & Nhạc bên phải
+        // 4. Ẩn 2 Widget Thời tiết & Nhạc bên phải
         if (layoutRightWidgets != null) {
             layoutRightWidgets.setVisibility(View.GONE);
         }
 
-        // 4. Mở rộng khung PiP ra 100% chiều rộng của khu vực bên phải
+        // 5. Mở rộng khung PiP ra 100% chiều rộng của khu vực bên phải
         if (containerPipWrapper != null) {
             LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) containerPipWrapper.getLayoutParams();
             params.weight = 100f;
@@ -142,7 +148,7 @@ public class QuickBarController {
             containerPipWrapper.requestLayout();
         }
 
-        // 5. Gán và Khởi chạy/Resume ứng dụng đã chọn vào vùng PiP thông qua WindowUtil.openPip
+        // 6. Gán và Khởi chạy ứng dụng đã chọn vào vùng PiP thông qua WindowUtil.openPip
         activity.getWindow().getDecorView().postDelayed(() -> {
             AppEmbedManager.markAppOpened(packageName);
             if (embedManager != null) {
@@ -162,7 +168,13 @@ public class QuickBarController {
 
         Log.d(TAG, "===> Restoring Default Map in PiP: " + defaultMap + " (oldPackage=" + oldPackage + ")");
 
-        // 1. Gán ứng dụng bản đồ mặc định làm app PiP hiện tại
+        // 1. Ẩn PiP cũ ngay lập tức để hệ thống giải phóng stack
+        WindowUtil.removePip(null);
+        if (embedManager != null) {
+            embedManager.hidePip();
+        }
+
+        // 2. Gán ứng dụng bản đồ mặc định làm app PiP hiện tại
         WindowUtil.AppPackageNmae = defaultMap;
 
         // 2. Stop/kill app cũ nếu không phải bản đồ mặc định

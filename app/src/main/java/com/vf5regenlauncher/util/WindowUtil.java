@@ -267,9 +267,10 @@ public class WindowUtil {
     }
 
     public static boolean isMapStarted = false;
+    public static String currentPipPackage = "";
 
     public static void openPip(String AAppPackageNmae, boolean force) {
-        Log.d("startMapPip", "startMapPip:" + AAppPackageNmae + " (force=" + force + ", visible=" + visible + ", isMapStarted=" + isMapStarted + ", isMainScreen=" + AndrewLauncherActivity.isMainScreen + ")");
+        Log.d("startMapPip", "startMapPip:" + AAppPackageNmae + " (force=" + force + ", visible=" + visible + ", isMapStarted=" + isMapStarted + ", currentPipPackage=" + currentPipPackage + ", isMainScreen=" + AndrewLauncherActivity.isMainScreen + ")");
         try {
             if (AAppPackageNmae.equals(FytPackage.fourcamera2Action)) {
                 Log.d("LZP", "fourcamera2Action ignored");
@@ -279,6 +280,20 @@ public class WindowUtil {
             if (!AndrewLauncherActivity.isMainScreen) {
                 Log.d("LZP", "WindowUtil --- Open window skipped (not on launcher main screen)");
                 return;
+            }
+
+            // Nếu mở ứng dụng mới khác với ứng dụng PiP hiện tại -> reset trạng thái để buộc startActivity ứng dụng mới
+            boolean isDifferentApp = false;
+            if (currentPipPackage == null || !currentPipPackage.equals(AAppPackageNmae)) {
+                Log.d(TAG, "Switching PiP package from '" + currentPipPackage + "' to '" + AAppPackageNmae + "' -> Resetting isMapStarted");
+                currentPipPackage = AAppPackageNmae;
+                isMapStarted = false;
+                isDifferentApp = true;
+                // Ẩn PiP cũ để hệ thống SYU/FYT xóa pinned stack cũ trước khi mở ứng dụng mới
+                setPinnedStackVisibleSafe(false);
+                try {
+                    SystemProperties.set("sys.lsec.pip_show", "0");
+                } catch (Throwable ignored) {}
             }
 
             if (Utils.topApp()) {
@@ -335,7 +350,7 @@ boolean mapStarted =
                     AndrewLauncherActivity.getInstance().sendBroadcast(new Intent("com.syu.camera360.show"));
                 }
 
-                if (isPinnedStackVisible() || !force || mapStarted || isMapStarted) {
+                if (!isDifferentApp && (isPinnedStackVisible() || !force || mapStarted || isMapStarted)) {
                     AndrewLauncherActivity.getInstance().handler.postDelayed(new Runnable() {
                         @Override
                         public void run() {
