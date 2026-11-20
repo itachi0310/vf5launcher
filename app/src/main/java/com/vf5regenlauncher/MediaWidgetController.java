@@ -7,8 +7,10 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -23,7 +25,6 @@ public class MediaWidgetController {
     private static final String TAG = "MediaWidgetController";
     
     private static final String PREF_MUSIC_PKG = "music_package_name";
-    private static final String DEFAULT_MUSIC_PKG = "com.syu.music";
 
     // Các Action gửi lệnh điều khiển nhạc ngược lại hệ thống ô tô ROM FYT
     public static final String NEXTMUSIC = "com.syu.music.next";
@@ -49,6 +50,12 @@ public class MediaWidgetController {
     public MediaWidgetController(AndrewLauncherActivity activity) {
         this.activity = activity;
         initViews();
+        updateUIState();
+    }
+
+    private String getSelectedMusicPackage() {
+        return activity.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
+                .getString(PREF_MUSIC_PKG, null);
     }
 
     private void initViews() {
@@ -61,7 +68,14 @@ public class MediaWidgetController {
         
         View container = activity.findViewById(R.id.container_music_widget);
         if (container != null) {
-            container.setOnClickListener(v -> openMusicApp());
+            container.setOnClickListener(v -> {
+                String pkg = getSelectedMusicPackage();
+                if (pkg == null || pkg.isEmpty()) {
+                    showAppPickerForMusic();
+                } else {
+                    openMusicApp();
+                }
+            });
             container.setOnLongClickListener(v -> {
                 showAppPickerForMusic();
                 return true;
@@ -69,26 +83,53 @@ public class MediaWidgetController {
         }
 
         if (btnPrev != null) {
-            btnPrev.setOnClickListener(v -> sendMediaCommand(PREVMUSIC));
+            btnPrev.setOnClickListener(v -> sendMediaCommandForSelectedApp(KeyEvent.KEYCODE_MEDIA_PREVIOUS, PREVMUSIC));
         }
         if (btnNext != null) {
-            btnNext.setOnClickListener(v -> sendMediaCommand(NEXTMUSIC));
+            btnNext.setOnClickListener(v -> sendMediaCommandForSelectedApp(KeyEvent.KEYCODE_MEDIA_NEXT, NEXTMUSIC));
         }
         if (btnToggle != null) {
-            btnToggle.setOnClickListener(v -> sendMediaCommand(PLAYPAUSEMUSIC));
+            btnToggle.setOnClickListener(v -> sendMediaCommandForSelectedApp(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, PLAYPAUSEMUSIC));
+        }
+    }
+
+    public void updateUIState() {
+        String pkg = getSelectedMusicPackage();
+        if (pkg == null || pkg.isEmpty()) {
+            if (tvTitle != null) tvTitle.setText("Chưa chọn ứng dụng nhạc");
+            if (tvArtist != null) tvArtist.setText("Nhấn giữ widget để chọn app");
+            if (btnToggle != null) btnToggle.setImageResource(android.R.drawable.ic_media_play);
+            if (btnPrev != null) btnPrev.setAlpha(0.4f);
+            if (btnToggle != null) btnToggle.setAlpha(0.4f);
+            if (btnNext != null) btnNext.setAlpha(0.4f);
+        } else {
+            if (btnPrev != null) btnPrev.setAlpha(1.0f);
+            if (btnToggle != null) btnToggle.setAlpha(1.0f);
+            if (btnNext != null) btnNext.setAlpha(1.0f);
+            
+            PackageManager pm = activity.getPackageManager();
+            try {
+                CharSequence appLabel = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0));
+                if (tvArtist != null && (tvArtist.getText() == null || tvArtist.getText().toString().equals("Nhấn giữ widget để chọn app"))) {
+                    tvArtist.setText("Ứng dụng: " + appLabel);
+                }
+            } catch (Throwable ignored) {}
         }
     }
 
     private void openMusicApp() {
-        String pkg = activity.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
-                .getString(PREF_MUSIC_PKG, DEFAULT_MUSIC_PKG);
+        String pkg = getSelectedMusicPackage();
+        if (pkg == null || pkg.isEmpty()) {
+            showAppPickerForMusic();
+            return;
+        }
+
         try {
             Intent intent = activity.getPackageManager().getLaunchIntentForPackage(pkg);
             if (intent != null) {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 activity.startActivity(intent);
             } else {
-                // Fallback nếu không lấy được launch intent
                 Intent fallbackIntent = new Intent(Intent.ACTION_MAIN);
                 fallbackIntent.setPackage(pkg);
                 fallbackIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -112,6 +153,13 @@ public class MediaWidgetController {
 
         final List<String> appNames = new ArrayList<>();
         final List<String> packageNames = new ArrayList<>();
+
+        String currentPkg = getSelectedMusicPackage();
+        if (currentPkg != null && !currentPkg.isEmpty()) {
+            appNames.add("❌ [Xóa chọn ứng dụng nhạc]");
+            packageNames.add("");
+        }
+
         for (ResolveInfo ri : pkgAppsList) {
             appNames.add(ri.loadLabel(pm).toString());
             packageNames.add(ri.activityInfo.packageName);
@@ -121,26 +169,68 @@ public class MediaWidgetController {
         builder.setTitle("Chọn ứng dụng Trình phát nhạc");
         builder.setItems(appNames.toArray(new CharSequence[0]), (dialog, which) -> {
             String selectedPkg = packageNames.get(which);
-            activity.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
-                    .edit()
-                    .putString(PREF_MUSIC_PKG, selectedPkg)
-                    .apply();
-            Toast.makeText(activity, "Đã chọn ứng dụng Nhạc: " + appNames.get(which), Toast.LENGTH_SHORT).show();
-            openMusicApp();
+            if (selectedPkg.isEmpty()) {
+                activity.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
+                        .edit()
+                        .remove(PREF_MUSIC_PKG)
+                        .apply();
+                Toast.makeText(activity, "Đã xóa chọn ứng dụng nhạc", Toast.LENGTH_SHORT).show();
+            } else {
+                activity.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
+                        .edit()
+                        .putString(PREF_MUSIC_PKG, selectedPkg)
+                        .apply();
+                Toast.makeText(activity, "Đã chọn ứng dụng Nhạc: " + appNames.get(which), Toast.LENGTH_SHORT).show();
+                openMusicApp();
+            }
+            updateUIState();
         });
         builder.show();
     }
 
-    private void sendMediaCommand(String action) {
+    private void sendMediaCommandForSelectedApp(int keyCode, String syuAction) {
+        String pkg = getSelectedMusicPackage();
+        if (pkg == null || pkg.isEmpty()) {
+            Toast.makeText(activity, "Vui lòng nhấn giữ widget để chọn ứng dụng nhạc", Toast.LENGTH_SHORT).show();
+            showAppPickerForMusic();
+            return;
+        }
+
         try {
-            // Thử gửi lệnh cho ứng dụng nhạc chính
+            long now = System.currentTimeMillis();
+            // 1. Gửi Lệnh Media KeyEvent cho hệ thống/app đang phát
+            AudioManager am = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
+            if (am != null) {
+                am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0));
+                am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0));
+            }
+
+            // 2. Gửi Broadcast Media Button hướng trực tiếp tới Package đã chọn
+            Intent mediaIntent = new Intent(Intent.ACTION_MEDIA_BUTTON);
+            mediaIntent.setPackage(pkg);
+            mediaIntent.putExtra(Intent.EXTRA_KEY_EVENT, new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0));
+            mediaIntent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+            activity.sendBroadcast(mediaIntent);
+
+            // 3. Nếu package đã chọn thuộc hệ thống SYU/FYT Native -> Gửi thêm Broadcast SYU chuyên dụng
+            if (pkg.contains("syu") || pkg.contains("fyt") || pkg.contains("bt")) {
+                sendSyuMediaCommand(syuAction);
+            }
+
+            Log.d(TAG, "Sent media command (keyCode=" + keyCode + ") for app: " + pkg);
+        } catch (Throwable e) {
+            Log.e(TAG, "Failed to send media command for app: " + pkg, e);
+        }
+    }
+
+    private void sendSyuMediaCommand(String action) {
+        try {
             Intent intent = new Intent(action);
             intent.setPackage("com.syu.music");
             intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
             try { activity.startService(intent); } catch (Throwable ignored) {}
             activity.sendBroadcast(intent);
 
-            // Gửi lệnh tương ứng cho Bluetooth (nơi thường xử lý nhạc từ điện thoại)
             String btAction = null;
             if (action.equals(NEXTMUSIC)) btAction = BT_NEXT;
             else if (action.equals(PREVMUSIC)) btAction = BT_PREV;
@@ -153,15 +243,12 @@ public class MediaWidgetController {
                 try { activity.startService(btIntent); } catch (Throwable ignored) {}
                 activity.sendBroadcast(btIntent);
             }
-            
-            // Một số ROM cần lệnh chung không có package
+
             Intent generic = new Intent(action);
             generic.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
             activity.sendBroadcast(generic);
-            
-            Log.d(TAG, "Sent media command stack for: " + action);
         } catch (Throwable e) {
-            Log.e(TAG, "Failed to send media command", e);
+            Log.e(TAG, "Failed to send SYU media command", e);
         }
     }
 
@@ -169,6 +256,12 @@ public class MediaWidgetController {
         @Override
         public void onReceive(Context context, Intent intent) {
             if (intent == null) return;
+            String pkg = getSelectedMusicPackage();
+            if (pkg == null || pkg.isEmpty()) {
+                updateUIState();
+                return;
+            }
+
             String action = intent.getAction();
             Log.d(TAG, "Received media intent action: " + action);
 
@@ -177,7 +270,6 @@ public class MediaWidgetController {
                 
                 Bundle bundle = intent.getExtras();
                 if (bundle != null) {
-                    // Ưu tiên dữ liệu BT nếu có
                     String title = bundle.getString("btav");
                     if (title == null || title.isEmpty()) title = bundle.getString("title");
                     if (title == null || title.isEmpty()) title = bundle.getString("music_name");
@@ -209,6 +301,7 @@ public class MediaWidgetController {
     };
 
     public void register() {
+        updateUIState();
         if (!isRegistered) {
             IntentFilter filter = new IntentFilter();
             filter.addAction("com.fyt.launcher.music");

@@ -51,7 +51,7 @@
         android:layout_marginRight="16dp"
         android:layout_marginBottom="8dp" />
 
-    <!-- 5. Cụm 3 nút điều khiển Media nằm ngang, căn giữa dưới đáy giống Hình số 1 -->
+    <!-- 5. Cụm 3 nút điều khiển Media nằm ngang, căn giữa dưới đáy (+10% kích thước) -->
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -61,8 +61,8 @@
         <!-- Nút Previous -->
         <ImageButton
             android:id="@+id/btn_music_prev"
-            android:layout_width="80dp"
-            android:layout_height="65dp"
+            android:layout_width="88dp"
+            android:layout_height="72dp"
             android:background="@android:color/transparent"
             android:src="@android:drawable/ic_media_previous"
             android:scaleType="centerInside"
@@ -71,20 +71,20 @@
         <!-- Nút Play / Pause -->
         <ImageButton
             android:id="@+id/btn_music_toggle"
-            android:layout_width="98dp"
-            android:layout_height="65dp"
+            android:layout_width="108dp"
+            android:layout_height="72dp"
             android:background="@android:color/transparent"
             android:src="@android:drawable/ic_media_play"
             android:scaleType="centerInside"
-            android:layout_marginLeft="24dp"
-            android:layout_marginRight="24dp"
+            android:layout_marginLeft="20dp"
+            android:layout_marginRight="20dp"
             android:contentDescription="Play or Pause" />
 
         <!-- Nút Next -->
         <ImageButton
             android:id="@+id/btn_music_next"
-            android:layout_width="80dp"
-            android:layout_height="65dp"
+            android:layout_width="88dp"
+            android:layout_height="72dp"
             android:background="@android:color/transparent"
             android:src="@android:drawable/ic_media_next"
             android:scaleType="centerInside"
