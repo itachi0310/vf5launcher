@@ -77,6 +77,8 @@ public class AndrewLauncherActivity extends AppCompatActivity {
         weatherWidgetController = new WeatherWidgetController(this);
         quickBarController = new QuickBarController(this);
 
+        com.vf5regenlauncher.util.CardThemeUtil.applyThemeToLauncher(this);
+
         canbusConnector.addListener(dashboardController);
         canbusConnector.addListener(bottomNavController);
         canbusConnector.addListener(topBarController);
@@ -308,6 +310,7 @@ public class AndrewLauncherActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         isMainScreen = !isAllAppsVisible();
+        com.vf5regenlauncher.util.CardThemeUtil.applyThemeToLauncher(this);
         if (mediaWidgetController != null) {
             mediaWidgetController.register();
         }

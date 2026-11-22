@@ -8,9 +8,11 @@ import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.vf5regenlauncher.util.CardThemeUtil;
+
 public class SettingsActivity extends AppCompatActivity {
     private Switch swHighway, swStoplight, swSlowRegen;
-    private TextView tvCurrentMap;
+    private TextView tvCurrentMap, tvCardColor;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -21,6 +23,7 @@ public class SettingsActivity extends AppCompatActivity {
         swStoplight = findViewById(R.id.sw_stoplight_assist);
         swSlowRegen = findViewById(R.id.sw_slow_regen_assist);
         tvCurrentMap = findViewById(R.id.tv_current_map);
+        tvCardColor = findViewById(R.id.tv_card_color);
 
         loadSettings();
 
@@ -28,9 +31,29 @@ public class SettingsActivity extends AppCompatActivity {
         swStoplight.setOnCheckedChangeListener((buttonView, isChecked) -> saveSetting("smart_assist", isChecked));
         swSlowRegen.setOnCheckedChangeListener((buttonView, isChecked) -> saveSetting("slow_regen_assist", isChecked));
         
-        tvCurrentMap.setOnClickListener(v -> showMapPicker());
+        if (tvCurrentMap != null) tvCurrentMap.setOnClickListener(v -> showMapPicker());
+        if (tvCardColor != null) tvCardColor.setOnClickListener(v -> showCardColorPicker());
 
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
+    }
+
+    private void showCardColorPicker() {
+        new AlertDialog.Builder(this)
+            .setTitle("Chọn màu nền khung hiển thị")
+            .setItems(CardThemeUtil.COLOR_NAMES, (dialog, which) -> {
+                String selectedHex = CardThemeUtil.COLOR_HEXES[which];
+                SharedPreferences sp = getSharedPreferences("driving_prefs", Context.MODE_PRIVATE);
+                sp.edit().putString(CardThemeUtil.PREF_CARD_COLOR_KEY, selectedHex).apply();
+
+                if (tvCardColor != null) {
+                    tvCardColor.setText("Hiện tại: " + CardThemeUtil.COLOR_NAMES[which]);
+                }
+
+                if (AndrewLauncherActivity.getInstance() != null) {
+                    CardThemeUtil.applyThemeToLauncher(AndrewLauncherActivity.getInstance());
+                }
+            })
+            .show();
     }
 
     private void showMapPicker() {
@@ -59,7 +82,8 @@ public class SettingsActivity extends AppCompatActivity {
         swSlowRegen.setChecked(sp.getBoolean("slow_regen_assist", false));
         
         String mapName = sp.getString("default_map_name", "Chưa chọn");
-        tvCurrentMap.setText("Hiện tại: " + mapName);
+        if (tvCurrentMap != null) tvCurrentMap.setText("Hiện tại: " + mapName);
+        if (tvCardColor != null) tvCardColor.setText("Hiện tại: " + CardThemeUtil.getCardColorName(this));
     }
 
     private void saveSetting(String key, boolean value) {
