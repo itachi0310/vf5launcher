@@ -31,7 +31,7 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
     private long smartDecelStartTime = 0;
     private long lastDecelTime = 0;
     private long lastChangeTime = 0;
-    private static final long LOCK_DURATION = 4000; // Khóa 4.0s sau khi chuyển chế độ (thủ công hoặc tự động)
+    private static final long LOCK_DURATION = 2000; // Khóa 2.0s sau khi chuyển chế độ (thủ công hoặc tự động)
 
     // History for acceleration (window 500ms)
     private static class SpeedPoint {
@@ -126,7 +126,7 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
         if (optionSlowRegenEnabled) {
             float accel = calculateAcceleration();
             // Chỉ coi là đang tăng tốc nếu gia tốc > 0.15 VÀ tốc độ thực tế tăng > 0.5km/h (tránh bị delay sau khi vừa nhả ga)
-            boolean isActivelyAccelerating = (accel > 0.15f) && (lastSpeedKmHForOption3 > 0 && currentSpeedKmH > lastSpeedKmHForOption3 + 0.5f);
+            boolean isActivelyAccelerating = (accel > 0.05f) && (lastSpeedKmHForOption3 > 0 && currentSpeedKmH > lastSpeedKmHForOption3 + 0.2f);
 
             if (currentSpeedKmH < 8 || isActivelyAccelerating) {
                 if (currentRegenMode == 2) {
@@ -182,7 +182,7 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
                     }
                 }
 
-                if (smartDecelStartTime > 0 && (now - smartDecelStartTime >= 3000)) {
+                if (smartDecelStartTime > 0 && (now - smartDecelStartTime >= 2000)) {
                     executeRegenChange(2, "Nguyên tắc 2: Giảm tốc liên tục 3s (LOW -> HIGH)");
                     smartDecelStartTime = 0;
                 }
