@@ -125,7 +125,7 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
         // --- NGUYÊN TẮC 3 (OPTION 3): HỖ TRỢ THẮNG ĐIỀU KIỆN (< 8 KM/H HOẶC TĂNG TỐC THỰC TẾ) ---
         if (optionSlowRegenEnabled) {
             float accel = calculateAcceleration();
-            // Chỉ coi là đang tăng tốc nếu gia tốc > 0.15 VÀ tốc độ thực tế tăng > 0.5km/h (tránh bị delay sau khi vừa nhả ga)
+            // Chỉ coi là đang tăng tốc nếu gia tốc > 0.05 VÀ tốc độ thực tế tăng > 0.2km/h (tránh bị delay sau khi vừa nhả ga)
             boolean isActivelyAccelerating = (accel > 0.05f) && (lastSpeedKmHForOption3 > 0 && currentSpeedKmH > lastSpeedKmHForOption3 + 0.2f);
 
             if (currentSpeedKmH < 8 || isActivelyAccelerating) {
@@ -136,6 +136,21 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
             lastSpeedKmHForOption3 = currentSpeedKmH;
         } else {
             lastSpeedKmHForOption3 = -1;
+        }
+
+        // --- PHÁT HIỆN TĂNG TỐC ➔ RESET CÁC BỘ ĐẾM VÀ TRẠNG THÁI OPTION ---
+        float accel = calculateAcceleration();
+        boolean isAccelerating = (accel > 0.05f) || (lastSpeedKmHForSmart > 0 && currentSpeedKmH > lastSpeedKmHForSmart + 0.2f);
+
+        if (isAccelerating) {
+            // Reset trạng thái & bộ đếm giảm tốc Option 2 (Smart)
+            smartDecelStartTime = 0;
+            lastDecelTime = 0;
+
+            // Reset bộ đếm chờ Cao tốc Option 1 nếu tốc độ < 75km/h
+            if (currentSpeedKmH < 75) {
+                highwayHighStartTime = 0;
+            }
         }
 
         // --- NGUYÊN TẮC 1 (OPTION 1): HỖ TRỢ CAO TỐC (>= 75 KM/H) ---
@@ -162,7 +177,7 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
             }
         }
 
-        // --- NGUYÊN TẮC 2 (OPTION 2: SMART): GIẢM TỐC LIÊN TỤC 3S (LOW -> HIGH) ---
+        // --- NGUYÊN TẮC 2 (OPTION 2: SMART): GIẢM TỐC LIÊN TỤC 2S (LOW -> HIGH) ---
         if (optionSmartEnabled) {
             if (currentRegenMode == 1) {
                 if (lastSpeedKmHForSmart > 0) {
@@ -183,7 +198,7 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
                 }
 
                 if (smartDecelStartTime > 0 && (now - smartDecelStartTime >= 2000)) {
-                    executeRegenChange(2, "Nguyên tắc 2: Giảm tốc liên tục 3s (LOW -> HIGH)");
+                    executeRegenChange(2, "Nguyên tắc 2: Giảm tốc liên tục 2s (LOW -> HIGH)");
                     smartDecelStartTime = 0;
                 }
             } else {
