@@ -191,14 +191,14 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
                     } else if (diff < -0.5f) { // Xe đang tăng tốc (nhấn ga)
                         smartDecelStartTime = 0;
                     } else { // Tốc độ giữ nguyên giữa các gói CANBus
-                        if (now - lastDecelTime > 1500) { // Quá 1.5s không có thêm mẫu giảm tốc
+                        if (now - lastDecelTime > 1000) { // Quá 1s không có thêm mẫu giảm tốc
                             smartDecelStartTime = 0;
                         }
                     }
                 }
 
-                if (smartDecelStartTime > 0 && (now - smartDecelStartTime >= 2000)) {
-                    executeRegenChange(2, "Nguyên tắc 2: Giảm tốc liên tục 2s (LOW -> HIGH)");
+                if (smartDecelStartTime > 0 && (now - smartDecelStartTime >= 3000)) {
+                    executeRegenChange(2, "Nguyên tắc 2: Giảm tốc liên tục 3s (LOW -> HIGH)");
                     smartDecelStartTime = 0;
                 }
             } else {
