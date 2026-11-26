@@ -77,6 +77,32 @@
                     android:layout_centerVertical="true" />
             </RelativeLayout>
 
+            <!-- Option 4: Fast Decel Assist (>2km/h) -->
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Nguyên tắc 4: Giảm tốc nhanh (&gt; 2km/h)"
+                    android:textColor="#FFFFFF"
+                    android:textSize="18sp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Tự động chuyển Regen từ THẤP sang CAO khi vận tốc giảm hơn 2km/h (tắt Nguyên tắc 2)"
+                    android:textColor="#888888"
+                    android:textSize="14sp"
+                    android:layout_marginTop="25dp"/>
+                <Switch
+                    android:id="@+id/sw_fast_decel_assist"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentRight="true"
+                    android:layout_centerVertical="true" />
+            </RelativeLayout>
+
             <!-- Option 3: Slow Speed Regen Assist (<8km/h) -->
             <RelativeLayout
                 android:layout_width="match_parent"

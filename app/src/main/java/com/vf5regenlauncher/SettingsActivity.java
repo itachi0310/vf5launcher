@@ -11,7 +11,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.vf5regenlauncher.util.CardThemeUtil;
 
 public class SettingsActivity extends AppCompatActivity {
-    private Switch swHighway, swStoplight, swSlowRegen;
+    private Switch swHighway, swStoplight, swSlowRegen, swFastDecel;
     private TextView tvCurrentMap, tvCardColor;
 
     @Override
@@ -22,13 +22,34 @@ public class SettingsActivity extends AppCompatActivity {
         swHighway = findViewById(R.id.sw_highway_assist);
         swStoplight = findViewById(R.id.sw_stoplight_assist);
         swSlowRegen = findViewById(R.id.sw_slow_regen_assist);
+        swFastDecel = findViewById(R.id.sw_fast_decel_assist);
         tvCurrentMap = findViewById(R.id.tv_current_map);
         tvCardColor = findViewById(R.id.tv_card_color);
 
         loadSettings();
 
         swHighway.setOnCheckedChangeListener((buttonView, isChecked) -> saveSetting("highway_assist", isChecked));
-        swStoplight.setOnCheckedChangeListener((buttonView, isChecked) -> saveSetting("smart_assist", isChecked));
+        
+        if (swStoplight != null) {
+            swStoplight.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (isChecked && swFastDecel != null) {
+                    swFastDecel.setChecked(false);
+                    saveSetting("fast_decel_assist", false);
+                }
+                saveSetting("smart_assist", isChecked);
+            });
+        }
+
+        if (swFastDecel != null) {
+            swFastDecel.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (isChecked && swStoplight != null) {
+                    swStoplight.setChecked(false);
+                    saveSetting("smart_assist", false);
+                }
+                saveSetting("fast_decel_assist", isChecked);
+            });
+        }
+
         swSlowRegen.setOnCheckedChangeListener((buttonView, isChecked) -> saveSetting("slow_regen_assist", isChecked));
         
         if (tvCurrentMap != null) tvCurrentMap.setOnClickListener(v -> showMapPicker());
@@ -80,6 +101,9 @@ public class SettingsActivity extends AppCompatActivity {
         swHighway.setChecked(sp.getBoolean("highway_assist", false));
         swStoplight.setChecked(sp.getBoolean("smart_assist", false));
         swSlowRegen.setChecked(sp.getBoolean("slow_regen_assist", false));
+        if (swFastDecel != null) {
+            swFastDecel.setChecked(sp.getBoolean("fast_decel_assist", false));
+        }
         
         String mapName = sp.getString("default_map_name", "Chưa chọn");
         if (tvCurrentMap != null) tvCurrentMap.setText("Hiện tại: " + mapName);

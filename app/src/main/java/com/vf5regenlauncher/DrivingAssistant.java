@@ -19,11 +19,13 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
     private boolean optionHighwayEnabled = false;
     private boolean optionSmartEnabled = false;
     private boolean optionSlowRegenEnabled = false;
+    private boolean optionFastDecelEnabled = false;
 
     // State tracking
     private boolean isAboveHighwayThreshold = false;
     private float lastSpeedKmHForSmart = -1;
     private float lastSpeedKmHForOption3 = -1;
+    private float lastSpeedKmHForFastDecel = -1;
 
     // Timer logic
     private final long startTime = System.currentTimeMillis();
@@ -54,6 +56,12 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
         optionHighwayEnabled = sp.getBoolean("highway_assist", false);
         optionSmartEnabled = sp.getBoolean("smart_assist", false);
         optionSlowRegenEnabled = sp.getBoolean("slow_regen_assist", false);
+        optionFastDecelEnabled = sp.getBoolean("fast_decel_assist", false);
+
+        // Khi Nguyên tắc 4 hoạt động ➔ Tắt Nguyên tắc 2
+        if (optionFastDecelEnabled) {
+            optionSmartEnabled = false;
+        }
     }
 
     private void startPeriodicCheck() {
@@ -177,7 +185,22 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
             }
         }
 
-        // --- NGUYÊN TẮC 2 (OPTION 2: SMART): GIẢM TỐC LIÊN TỤC 2S (LOW -> HIGH) ---
+        // --- NGUYÊN TẮC 4 (OPTION 4): GIẢM TỐC NHANH > 2KM/H (LOW -> HIGH) ---
+        if (optionFastDecelEnabled) {
+            if (currentRegenMode == 1) {
+                if (lastSpeedKmHForFastDecel > 0) {
+                    float diff = lastSpeedKmHForFastDecel - currentSpeedKmH;
+                    if (diff > 2.0f) { // Vận tốc xe giảm hơn 2km/h
+                        executeRegenChange(2, "Nguyên tắc 4: Giảm tốc nhanh > 2km/h (LOW -> HIGH)");
+                    }
+                }
+            }
+            lastSpeedKmHForFastDecel = currentSpeedKmH;
+        } else {
+            lastSpeedKmHForFastDecel = -1;
+        }
+
+        // --- NGUYÊN TẮC 2 (OPTION 2: SMART): GIẢM TỐC LIÊN TỤC 3S (LOW -> HIGH) ---
         if (optionSmartEnabled) {
             if (currentRegenMode == 1) {
                 if (lastSpeedKmHForSmart > 0) {
