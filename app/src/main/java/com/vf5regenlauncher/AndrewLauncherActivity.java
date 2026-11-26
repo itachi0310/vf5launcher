@@ -339,6 +339,7 @@ public class AndrewLauncherActivity extends AppCompatActivity {
     protected void onPause() {
         super.onPause();
         isMainScreen = false;
+        WindowUtil.removePip(null);
         if (mediaWidgetController != null) {
             mediaWidgetController.unregister();
         }
