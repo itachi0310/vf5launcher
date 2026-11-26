@@ -28,6 +28,7 @@ android {
     sourceSets {
         main {
             java.srcDirs += 'android'
+            java.exclude '**/com/vf5regenlauncher/canbus/**'
             java.exclude '**/fyt/adapter/HotseatAdapter.java'
             java.exclude '**/fyt/car/**'
             java.exclude '**/fyt/skin/**'
