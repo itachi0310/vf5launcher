@@ -23,6 +23,7 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
 
     // State tracking
     private boolean isAboveHighwayThreshold = false;
+    private int decelStepCount = 0;
     private float lastSpeedKmHForSmart = -1;
     private float lastSpeedKmHForOption3 = -1;
     private float lastSpeedKmHForFastDecel = -1;
@@ -185,19 +186,30 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
             }
         }
 
-        // --- NGUYÊN TẮC 4 (OPTION 4): GIẢM TỐC NHANH > 2KM/H (LOW -> HIGH) ---
+        // --- NGUYÊN TẮC 4 (OPTION 4): GIẢM TỐC THỰC TẾ > 2KM/H (LOW -> HIGH) ---
         if (optionFastDecelEnabled) {
             if (currentRegenMode == 1) {
                 if (lastSpeedKmHForFastDecel > 0) {
                     float diff = lastSpeedKmHForFastDecel - currentSpeedKmH;
-                    if (diff > 2.0f) { // Vận tốc xe giảm hơn 2km/h
-                        executeRegenChange(2, "Nguyên tắc 4: Giảm tốc nhanh > 2km/h (LOW -> HIGH)");
+                    if (diff > 1.0f) {
+                        decelStepCount++;
+                    } else if (diff < -0.5f) {
+                        decelStepCount = 0;
+                    }
+
+                    // Kích hoạt khi xe giảm tốc thực tế > 2km/h liên tiếp 2 mẫu (lọc nhiễu nhảy GPS)
+                    if (diff > 2.0f && decelStepCount >= 2) {
+                        executeRegenChange(2, "Nguyên tắc 4: Giảm tốc thực tế > 2km/h (LOW -> HIGH)");
+                        decelStepCount = 0;
                     }
                 }
+            } else {
+                decelStepCount = 0;
             }
             lastSpeedKmHForFastDecel = currentSpeedKmH;
         } else {
             lastSpeedKmHForFastDecel = -1;
+            decelStepCount = 0;
         }
 
         // --- NGUYÊN TẮC 2 (OPTION 2: SMART): GIẢM TỐC LIÊN TỤC 3S (LOW -> HIGH) ---
