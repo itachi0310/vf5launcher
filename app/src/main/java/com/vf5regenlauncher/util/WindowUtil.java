@@ -443,7 +443,7 @@ boolean mapStarted =
     public static void removePip(View v) {
         Log.d("LZP", "removePip..");
         try {
-            if (!AppPackageNmae.equals(FytPackage.fourcamera2Action)) {
+            if (!AppPackageNmae.equals(FytPackage.fourcamera2Action) && !WindowUtil.AppPackageNmae.equals("com.syu.camera360")) {
                 if (visible || v == null || isPinnedStackVisible()) {
                     AndrewLauncherActivity.getInstance().handler.postDelayed(new Runnable() {
                         @Override

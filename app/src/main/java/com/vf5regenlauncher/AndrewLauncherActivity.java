@@ -20,8 +20,10 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.syu.util.AppUtil;
-import com.syu.util.FytPackage;
+//import com.syu.util.AppUtil;
+//import com.syu.util.FytPackage;
+import com.vf5regenlauncher.util.AppUtil;
+import com.vf5regenlauncher.util.FytPackage;
 import com.vf5regenlauncher.util.WindowUtil;
 
 public class AndrewLauncherActivity extends AppCompatActivity {
@@ -349,14 +351,14 @@ public class AndrewLauncherActivity extends AppCompatActivity {
             weatherWidgetController.unregister();
         }
 
-//        if (AppUtil.topApp(this, FytPackage.fourcamera2Action ) || AppUtil.topApp(this, FytPackage.camera360) ) {
-//            Log.d("Launcher", "Launcher paused - PiP preserved");
-//            return;
-//        }
-//        if (appEmbedManager != null) {
-//            appEmbedManager.hidePip();
-//        }
-//        WindowUtil.removePip(null);
+        if (AppUtil.topApp(this, FytPackage.fourcamera2Action ) || AppUtil.topApp(this, FytPackage.camera360) ) {
+            Log.d("Launcher", "Launcher paused - PiP preserved");
+            return;
+        }
+        if (appEmbedManager != null) {
+            appEmbedManager.hidePip();
+        }
+        WindowUtil.removePip(null);
 
         Log.d("Launcher", "Launcher paused - PiP preserved");
     }
