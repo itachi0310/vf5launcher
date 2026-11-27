@@ -20,6 +20,8 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.syu.util.AppUtil;
+import com.syu.util.FytPackage;
 import com.vf5regenlauncher.util.WindowUtil;
 
 public class AndrewLauncherActivity extends AppCompatActivity {
@@ -139,6 +141,7 @@ public class AndrewLauncherActivity extends AppCompatActivity {
     private final CanbusConnector.CanbusDataListener canbusKeyHandler = new CanbusConnector.CanbusDataListener() {
         @Override
         public void onDataReceived(int moduleId, int code, int value) {
+            Log.d("VINFAST_RAW_CAN", "Module: " + moduleId + " | updateCode: <" + code + "> | Data: [" + value + "]");
             if (moduleId == 0) {
                 // Thử nghiệm phím cuộc gọi qua code 7 hoặc 12 (nếu chúng là phím)
                 // Hoặc bất kỳ mã nào nhảy khi bạn nhấn phím Cuộc gọi
@@ -339,13 +342,22 @@ public class AndrewLauncherActivity extends AppCompatActivity {
     protected void onPause() {
         super.onPause();
         isMainScreen = false;
-        WindowUtil.removePip(null);
         if (mediaWidgetController != null) {
             mediaWidgetController.unregister();
         }
         if (weatherWidgetController != null) {
             weatherWidgetController.unregister();
         }
+
+//        if (AppUtil.topApp(this, FytPackage.fourcamera2Action ) || AppUtil.topApp(this, FytPackage.camera360) ) {
+//            Log.d("Launcher", "Launcher paused - PiP preserved");
+//            return;
+//        }
+//        if (appEmbedManager != null) {
+//            appEmbedManager.hidePip();
+//        }
+//        WindowUtil.removePip(null);
+
         Log.d("Launcher", "Launcher paused - PiP preserved");
     }
 
