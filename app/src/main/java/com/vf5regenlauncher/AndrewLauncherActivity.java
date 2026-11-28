@@ -351,7 +351,9 @@ public class AndrewLauncherActivity extends AppCompatActivity {
             weatherWidgetController.unregister();
         }
 
-        if (AppUtil.topApp(this, FytPackage.fourcamera2Action ) || AppUtil.topApp(this, FytPackage.camera360) ) {
+        if (AppUtil.topApp(this, FytPackage.fourcamera2Action) 
+                || AppUtil.topApp(this, FytPackage.camera360) 
+                || AppUtil.topApp(this, getPackageName())) {
             Log.d("Launcher", "Launcher paused - PiP preserved");
             return;
         }

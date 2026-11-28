@@ -198,7 +198,7 @@ public class DrivingAssistant implements CanbusConnector.CanbusDataListener {
                     }
 
                     // Kích hoạt khi xe giảm tốc thực tế > 2km/h liên tiếp 2 mẫu (lọc nhiễu nhảy GPS)
-                    if (diff > 3.0f && decelStepCount >= 2) {
+                    if (diff > 2.5f && decelStepCount >= 2) {
                         executeRegenChange(2, "Nguyên tắc 4: Giảm tốc thực tế > 3km/h (LOW -> HIGH)");
                         decelStepCount = 0;
                     }
